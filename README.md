@@ -1,5 +1,7 @@
 # Job Application Tracker
 
+![Job Application Tracker preview](assets/banner.png)
+
 A clean, teal-themed web app to track job applications from **Saved** to **Offer** — built for early-career job seekers who apply to many roles and do not want assessments or interviews to slip through the cracks.
 
 ![Status](https://img.shields.io/badge/status-active-teal)
