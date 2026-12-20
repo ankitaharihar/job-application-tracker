@@ -4,7 +4,7 @@ A clean, teal-themed web app to track job applications from **Saved** to **Offer
 
 ![Status](https://img.shields.io/badge/status-active-teal)
 
-**Live demo:** https://ankitaharihar.github.io/job-application-tracker/
+**Live demo:** https://jobapplitracker.netlify.app/
 
 ## Features
 
