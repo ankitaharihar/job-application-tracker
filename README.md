@@ -16,6 +16,8 @@ A clean, teal-themed web app to track job applications from **Saved** to **Offer
 - **Timeline and notes** — every application keeps a history of stage changes and your own notes
 - **Add, edit, and delete** — full manual control over every application
 - **Local persistence** — data is saved in your browser with `localStorage`, so it survives reloads
+- **CSV export/import** — back up all applications (including timelines and notes) to a CSV file and restore them anytime, so clearing browser data never loses your job hunt
+- **Safe job links** — only `http://` / `https://` links are accepted, preventing `javascript:` URL injection through the link field
 - **Demo data** — three clearly fictional sample applications so you can explore the UI immediately; delete them whenever you like
 - **Responsive design** — works on desktop and mobile, with a teal colour theme
 
@@ -40,7 +42,9 @@ python3 -m http.server 8000
 job-application-tracker/
 ├── index.html   # Page structure
 ├── styles.css   # Teal theme and responsive layout
-├── app.js       # State, rendering, search/filter, timeline, notes
+├── app.js       # State, rendering, search/filter, timeline, notes, CSV export/import
+├── assets/      # README preview banner
+├── LICENSE      # MIT
 └── README.md
 ```
 
@@ -56,10 +60,14 @@ All data stays in your own browser. Nothing is sent to a server.
 ## Roadmap
 
 - [ ] Import application updates from email
-- [ ] Export applications to CSV
+- [x] Export/import applications as CSV
 - [ ] Dark mode toggle
 - [ ] Deadline reminders
 
 ## Author
 
 Built by [Ankita Harihar](https://github.com/ankitaharihar) — AI Engineer & Backend Developer.
+
+## License
+
+[MIT](LICENSE)

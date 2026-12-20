@@ -198,3 +198,12 @@ button.primary:hover { background: var(--teal-800); }
 
 .empty { color: var(--muted); text-align: center; padding: 24px 0; }
 .footer { text-align: center; color: var(--muted); font-size: 14px; padding: 24px 20px 40px; }
+
+.data-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.import-label { cursor: pointer; font-size: 14px; }
+.data-hint { font-size: 13px; }
+.status-message {
+  margin: 0; padding: 10px 14px; border-radius: 10px; font-size: 14px;
+  background: var(--teal-50); border: 1px solid var(--border); color: var(--teal-800);
+}
+.status-message.error { background: #fef3f2; border-color: #fecdca; color: var(--danger); }

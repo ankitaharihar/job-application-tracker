@@ -29,6 +29,13 @@
         <input id="search-input" type="search" placeholder="Search company or role…" autocomplete="off" />
       </label>
       <div class="filters" id="stage-filters" role="group" aria-label="Filter by stage"></div>
+      <div class="data-actions">
+        <button type="button" class="ghost" id="export-csv">Export CSV</button>
+        <label class="ghost import-label" for="import-csv">Import CSV</label>
+        <input id="import-csv" type="file" accept=".csv,text/csv" hidden />
+        <span class="muted data-hint">Back up your applications — browser data can be cleared.</span>
+      </div>
+      <p id="status-message" class="status-message" role="status" aria-live="polite" hidden></p>
     </section>
 
     <section class="panel add-panel" aria-labelledby="add-title">

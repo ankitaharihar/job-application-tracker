@@ -62,6 +62,9 @@ const els = {
   stageSelect: document.getElementById("stage-select"),
   list: document.getElementById("application-list"),
   empty: document.getElementById("empty-state"),
+  exportCsv: document.getElementById("export-csv"),
+  importCsv: document.getElementById("import-csv"),
+  status: document.getElementById("status-message"),
 };
 
 function loadApplications() {
@@ -75,8 +78,39 @@ function loadApplications() {
   }
 }
 
+function showStatus(message, isError = false) {
+  if (!els.status) return;
+  els.status.textContent = message;
+  els.status.classList.toggle("error", isError);
+  els.status.hidden = !message;
+}
+
 function saveApplications() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(applications));
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(applications));
+    return true;
+  } catch {
+    showStatus(
+      "Could not save to browser storage (it may be full or blocked). Export a CSV backup so you do not lose your applications.",
+      true
+    );
+    return false;
+  }
+}
+
+/**
+ * Only http(s) links are allowed. This prevents javascript: URL injection
+ * through the job-link field, which is rendered into an <a href>.
+ */
+function safeUrl(value) {
+  const trimmed = String(value ?? "").trim();
+  if (!trimmed) return "";
+  try {
+    const url = new URL(trimmed);
+    return url.protocol === "http:" || url.protocol === "https:" ? url.href : "";
+  } catch {
+    return "";
+  }
 }
 
 function escapeHtml(value) {
@@ -194,7 +228,7 @@ function renderList() {
         <p class="meta">
           <span>Added ${formatDateTime(app.createdAt)}</span>
           ${app.deadline ? `<span>Deadline ${formatDateTime(app.deadline)}</span>` : ""}
-          ${app.link ? `<a href="${escapeHtml(app.link)}" target="_blank" rel="noopener noreferrer">Job link</a>` : ""}
+          ${safeUrl(app.link) ? `<a href="${escapeHtml(safeUrl(app.link))}" target="_blank" rel="noopener noreferrer">Job link</a>` : ""}
         </p>
         <div class="card-actions">
           <label class="sr-only" for="stage-${app.id}">Change stage</label>
@@ -232,11 +266,16 @@ els.form.addEventListener("submit", (event) => {
     role: String(data.get("role") || "").trim(),
     stage,
     deadline: deadlineValue ? new Date(deadlineValue).toISOString() : null,
-    link: String(data.get("link") || "").trim(),
+    link: safeUrl(data.get("link")),
     createdAt: new Date().toISOString(),
     events: [],
   };
   if (!app.company || !app.role) return;
+  if (String(data.get("link") || "").trim() && !app.link) {
+    showStatus("That job link was ignored — only http:// or https:// links are allowed.", true);
+  } else {
+    showStatus("");
+  }
   addEvent(app, `Application added at stage ${stage}.`);
   applications.unshift(app);
   saveApplications();
@@ -301,6 +340,127 @@ els.list.addEventListener("submit", (event) => {
   addEvent(app, `Note: ${note}`);
   saveApplications();
   renderList();
+});
+
+
+/* ---------- CSV export / import ---------- */
+
+const CSV_COLUMNS = ["company", "role", "stage", "deadline", "link", "createdAt", "events"];
+
+function csvEscape(value) {
+  const text = String(value ?? "");
+  return /[",\n\r]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
+}
+
+function applicationsToCsv() {
+  const rows = applications.map((app) =>
+    [
+      app.company,
+      app.role,
+      app.stage,
+      app.deadline ?? "",
+      safeUrl(app.link),
+      app.createdAt ?? "",
+      JSON.stringify(app.events ?? []),
+    ].map(csvEscape).join(",")
+  );
+  return [CSV_COLUMNS.join(","), ...rows].join("\r\n");
+}
+
+function parseCsv(text) {
+  const rows = [];
+  let row = [], field = "", inQuotes = false;
+  const input = String(text).replace(/^\uFEFF/, "");
+  for (let i = 0; i < input.length; i += 1) {
+    const char = input[i];
+    if (inQuotes) {
+      if (char === '"' && input[i + 1] === '"') { field += '"'; i += 1; }
+      else if (char === '"') inQuotes = false;
+      else field += char;
+    } else if (char === '"') inQuotes = true;
+    else if (char === ",") { row.push(field); field = ""; }
+    else if (char === "\n" || char === "\r") {
+      if (char === "\r" && input[i + 1] === "\n") i += 1;
+      row.push(field); field = "";
+      if (row.some((cell) => cell.trim() !== "")) rows.push(row);
+      row = [];
+    } else field += char;
+  }
+  row.push(field);
+  if (row.some((cell) => cell.trim() !== "")) rows.push(row);
+  return rows;
+}
+
+function importApplicationsFromCsv(text) {
+  const rows = parseCsv(text);
+  if (rows.length < 2) throw new Error("No application rows found in that CSV.");
+  const header = rows[0].map((name) => name.trim());
+  const index = Object.fromEntries(CSV_COLUMNS.map((name) => [name, header.indexOf(name)]));
+  if (index.company === -1 || index.role === -1) {
+    throw new Error("That CSV is missing the company/role columns this app exports.");
+  }
+  const cell = (row, name) => (index[name] >= 0 ? String(row[index[name]] ?? "").trim() : "");
+  const seen = new Set(applications.map((app) => `${app.company}|${app.role}|${app.createdAt}`.toLowerCase()));
+  let imported = 0, skipped = 0;
+
+  for (const row of rows.slice(1)) {
+    const company = cell(row, "company");
+    const role = cell(row, "role");
+    if (!company || !role) { skipped += 1; continue; }
+    const createdAt = cell(row, "createdAt") || new Date().toISOString();
+    const key = `${company}|${role}|${createdAt}`.toLowerCase();
+    if (seen.has(key)) { skipped += 1; continue; }
+    seen.add(key);
+
+    let events = [];
+    try {
+      const parsed = JSON.parse(cell(row, "events") || "[]");
+      if (Array.isArray(parsed)) {
+        events = parsed.filter((event) => event && typeof event.text === "string")
+          .map((event) => ({ at: event.at || createdAt, text: event.text }));
+      }
+    } catch { events = []; }
+    const stage = STAGES.includes(cell(row, "stage")) ? cell(row, "stage") : "Applied";
+    if (events.length === 0) events = [{ at: createdAt, text: `Application imported at stage ${stage}.` }];
+
+    applications.unshift({
+      id: crypto.randomUUID ? crypto.randomUUID() : `app-${Date.now()}-${imported}`,
+      company,
+      role,
+      stage,
+      deadline: cell(row, "deadline") || null,
+      link: safeUrl(cell(row, "link")),
+      createdAt,
+      events,
+    });
+    imported += 1;
+  }
+  return { imported, skipped };
+}
+
+els.exportCsv.addEventListener("click", () => {
+  const blob = new Blob([applicationsToCsv()], { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `job-applications-${new Date().toISOString().slice(0, 10)}.csv`;
+  link.click();
+  URL.revokeObjectURL(url);
+  showStatus(`Exported ${applications.length} application(s) to CSV.`);
+});
+
+els.importCsv.addEventListener("change", async () => {
+  const file = els.importCsv.files?.[0];
+  els.importCsv.value = "";
+  if (!file) return;
+  try {
+    const { imported, skipped } = importApplicationsFromCsv(await file.text());
+    saveApplications();
+    render();
+    showStatus(`Imported ${imported} application(s)${skipped ? `, skipped ${skipped} duplicate/invalid row(s)` : ""}.`);
+  } catch (error) {
+    showStatus(error instanceof Error ? error.message : "Could not import that CSV.", true);
+  }
 });
 
 render();
