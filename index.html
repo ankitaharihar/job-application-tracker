@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Job Application Tracker</title>
+  <meta name="description" content="Track job applications from Saved to Offer, with deadlines, timelines, and notes." />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="hero">
+    <div class="hero-inner">
+      <p class="eyebrow">Early-career job search</p>
+      <h1>Job Application Tracker</h1>
+      <p class="hero-sub">Every application, assessment, and interview — in one calm pipeline.</p>
+      <div class="stats" id="stats" aria-label="Application counts by stage"></div>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="panel next-up" aria-labelledby="next-up-title">
+      <h2 id="next-up-title">Next up</h2>
+      <div id="next-up-list" class="next-up-list"></div>
+    </section>
+
+    <section class="panel controls" aria-label="Search and filter">
+      <label class="search">
+        <span class="sr-only">Search applications</span>
+        <input id="search-input" type="search" placeholder="Search company or role…" autocomplete="off" />
+      </label>
+      <div class="filters" id="stage-filters" role="group" aria-label="Filter by stage"></div>
+    </section>
+
+    <section class="panel add-panel" aria-labelledby="add-title">
+      <h2 id="add-title">Add an application</h2>
+      <form id="add-form">
+        <label>
+          Company
+          <input name="company" required placeholder="e.g. Acme Technologies" />
+        </label>
+        <label>
+          Role
+          <input name="role" required placeholder="e.g. Associate Software Engineer" />
+        </label>
+        <label>
+          Stage
+          <select name="stage" id="stage-select"></select>
+        </label>
+        <label>
+          Deadline (optional)
+          <input name="deadline" type="datetime-local" />
+        </label>
+        <label class="wide">
+          Link (optional)
+          <input name="link" type="url" placeholder="https://…" />
+        </label>
+        <button type="submit" class="primary">Add application</button>
+      </form>
+    </section>
+
+    <section aria-labelledby="list-title">
+      <h2 id="list-title" class="list-title">Applications</h2>
+      <div id="application-list" class="application-list"></div>
+      <p id="empty-state" class="empty" hidden>No applications match. Add one above, or clear your search.</p>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p>Your data stays in your browser (localStorage). Demo entries are fictional — delete them anytime.</p>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
