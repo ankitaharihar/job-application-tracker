@@ -4,6 +4,8 @@ A clean, teal-themed web app to track job applications from **Saved** to **Offer
 
 ![Status](https://img.shields.io/badge/status-active-teal)
 
+**Live demo:** https://ankitaharihar.github.io/job-application-tracker/
+
 ## Features
 
 - **Pipeline stages** — Saved, Applied, Assessment, Interview, Offer, and Rejected, with live counts for each stage
